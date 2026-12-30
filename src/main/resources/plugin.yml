@@ -1,0 +1,26 @@
+name: CombatCooldownItems
+version: ${version}
+main: dev.sacdj.scci.ScciPlugin
+api-version: '26.2'
+author: sacdj
+description: Puts items on a vanilla cooldown (instead of fully disabling them) during PvP combat, using the same hit + proximity tagging model as Combat Disabled Items.
+# entirely optional - SCDCC only adds a combined actionbar/shared team
+# roster with sibling SCDI-family products if installed; this plugin works
+# completely standalone without it. softdepend just means "load it first
+# if present", not "require it".
+softdepend: [SCDCC]
+# classic plugin.yml, not paper-plugin.yml - same portability rationale as
+# the sibling Combat Disabled Items plugin: plain plugin.yml + a standard
+# JavaPlugin main class loads on Spigot/CraftBukkit/Paper/Purpur/Pufferfish
+# and every other Paper-family fork, not just Paper itself.
+commands:
+  scci:
+    description: Combat Cooldown Items command.
+    usage: /scci <reload|status|cooldowns|team|dummy|debug|config>
+# no top-level command permission - status/cooldowns/team/dummy (when
+# allowed by config) are meant for any player; admin-only subcommands
+# (reload, config, debug) check scci.admin individually in ScciCommand.
+permissions:
+  scci.admin:
+    description: Access to /scci admin subcommands (reload, config, debug).
+    default: op

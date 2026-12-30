@@ -1,0 +1,215 @@
+# Combat Cooldown Items - see the wiki/README for the full explanation of
+# each setting. This file is safe to edit live and reload with /scci reload.
+
+combat:
+  duration-ms: 10000
+  hit-tagging-enabled: true
+  # hitting a test dummy tags the attacker, same as hitting a real player.
+  # Needs SCDCC installed for dummies to exist at all.
+  dummy-tagging: true
+  # off by default: only scci.admin players can spawn a test dummy.
+  dummy-allow-player-spawn: false
+  tag-attacker: true
+  tag-victim: true
+  pve-mode: false
+  retag-resets-timer: true
+  # a hit that retags (resets the timer while already tagged) also gets
+  # the same brief actionbar flash a fresh tag does.
+  show-retag-flash: true
+  # how fast the "(Tagged!)" flash alternates white/yellow, in ticks per
+  # color - 1 (fastest) is every tick. Always covers the same ~1s total
+  # window regardless of this value.
+  tag-flash-interval-ticks: 3
+  # off by default: anti-camping safety net. If the same attacker kills the
+  # same victim spawn-kill-protection-threshold times within the window,
+  # the victim stops being taggable BY THAT SPECIFIC ATTACKER for
+  # spawn-kill-protection-duration-seconds - item cooldowns go back to
+  # normal so they have a real chance to escape/gear up instead of getting
+  # re-tagged the instant they respawn into the same camper. Doesn't block
+  # damage - a camper can still hit/kill them, this only stops the tag
+  # itself from re-latching.
+  spawn-kill-protection-enabled: false
+  spawn-kill-protection-threshold: 3
+  spawn-kill-protection-window-seconds: 120
+  spawn-kill-protection-duration-seconds: 30
+  reset-on-death: false
+  # discourages combat logging: quitting mid-tag does NOT end the tag when
+  # this is on - the countdown keeps running server-side regardless of
+  # connection state, and relogging before it expires drops the player
+  # right back into combat, actionbar and all. Only a genuinely offline
+  # expiry or an actual death still fully clears the tag. Unlike the
+  # sibling plugins there's no stash-to-PDC step needed here - a vanilla
+  # item cooldown was never going to survive the relog either way (it's
+  # live sync state, not saved NBT), so reapplying it fresh on join is
+  # the only thing that ever mattered.
+  persist-timer-through-relog: true
+  ignore-creative: false
+  ranged-attacks-tag: true
+  # snowballs deal 0 damage to players - off by default so a harmless toss
+  # can't tag someone into combat the way a real hit does.
+  snowballs-tag: false
+  # off by default: restores the old (pre-1.0-era) vanilla behavior of
+  # snowballs actually dealing damage to players, not just knockback. When
+  # on, the resulting real damage event handles tagging through the normal
+  # PvP path - snowballs-tag above doesn't need to also be on.
+  snowballs-deal-damage: false
+  snowballs-damage-amount: 1.0
+  # off by default: vanilla snowballs already give a target a small
+  # physics push on impact, but it's easy to miss - this is a separate,
+  # explicit knockback in the snowball's own direction of travel,
+  # independent of snowballs-tag/snowballs-deal-damage above.
+  snowballs-knockback: false
+  snowballs-knockback-strength: 0.6
+  team-tag-attacker: true
+  team-tag-victim: false
+
+cooldown-items:
+  # which items go on a vanilla cooldown the instant they're used WHILE
+  # the player is tagged - a genuine cooldown between uses (usable again
+  # once it expires, same fight or not), not a lockout for the rest of
+  # combat. Getting tagged does nothing to the item by itself; only
+  # actually using it while tagged starts the countdown. Each entry:
+  # {material: "...", cooldown-ticks: N}. 0/omitted cooldown-ticks (or no
+  # entry at all) = fall back to combat.duration-ms instead - for an admin
+  # who genuinely wants a fight-length lock (single use, then nothing
+  # until combat ends). A real, unlimited list, same idea as the sibling
+  # item-disabling plugin's custom-items.
+  types:
+    - material: "ENDER_PEARL"
+      cooldown-ticks: 100
+
+# the OTHER cooldown mechanic: fires the instant a listed item is actually
+# used (thrown, drunk/eaten, or right-click-activated), completely
+# independent of combat/tag state - a classic ability-cooldown, not an
+# in-combat restriction. Unlike cooldown-items.types above, cooldown-ticks
+# has no combat-duration fallback here (there's no combat to fall back
+# to) - 0/omitted uses a fixed 100-tick (5s) default instead. A material
+# can be listed in BOTH sections at once - both cooldowns are tracked
+# independently and whichever is currently longer just naturally wins.
+general-cooldowns:
+  types: []
+
+proximity:
+  enabled: false
+  distance: 6.0
+  retag-distance: 6.0
+  role-by-movement: false
+  team-tag-proximity: false
+  interval-ticks: 5
+
+commands:
+  # off by default: /scci config list and /scci config get <key> (both
+  # read-only) stay admin-only, same as before this setting existed. On
+  # lets any player run those two to see the server's current settings -
+  # config set (and every other admin subcommand) always stays admin-only
+  # regardless of this.
+  allow-player-settings-view: false
+
+teams:
+  # off lets a server that already runs its own faction/party plugin
+  # disable /scci team entirely instead of the two colliding.
+  enabled: true
+  request-timeout-seconds: 30
+
+# "one-shot" = a player's first hit of a fresh encounter (not already
+# tagged going in) is also the killing blow - broadcast server-wide when
+# announce is on. If SCDCC is installed, this defers to its own shared
+# one-shot.* settings instead, so a hit via SCDI/SCDE still counts toward
+# the same fresh-encounter state.
+one-shot:
+  announce: true
+  # empty (default) = the original built-in line: "✦ <player> was
+  # ONE-SHOT!". Any other value replaces it entirely - {player}/{attacker}
+  # are substituted for the victim's/attacker's name, & is
+  # translated to color codes.
+  # Clear it back to "" any time to get the original line back.
+  message: ""
+  ignore-tag: false
+  cooldown-enabled: false
+  cooldown-seconds: 10
+  no-tag-attacker-on-kill: false
+  no-tag-victim-on-kill: true
+  # empty (default) = no sound - a one-shot already broadcasts a chat
+  # message, so this is opt-in, not on by default.
+  sound: ""
+  sound-pitch: 1.0
+  sound-volume: 1.0
+  # off (default): only players near the victim's death location hear it.
+  # on: every online player hears it, matching the broadcast message.
+  sound-global: false
+
+# overrides vanilla's own death message ("X was slain by Y") - empty
+# (default) leaves it completely untouched. Only applies to a real PvP
+# kill (a death with a player killer). {player} = victim's name,
+# {attacker} = killer's name, & = color codes.
+death:
+  message: ""
+
+sounds:
+  combat: "block.conduit.deactivate"
+  combat-pitch: 2.0
+  combat-volume: 1.0
+  safe: "block.beacon.activate"
+  safe-pitch: 2.0
+  safe-volume: 1.0
+  # off by default: a retag (a hit while already tagged that resets the
+  # timer) only gets the actionbar flash, no sound - on adds this sound too.
+  play-retag-sound: false
+  retag: "block.note_block.bit"
+  retag-pitch: 1.5
+  retag-volume: 1.0
+
+display:
+  actionbar: true
+  # the icon glyph itself, shown in the actionbar/title/floating timer -
+  # a reload/refresh-style symbol, matching what a cooldown represents.
+  icon: "⟳"
+  # fixed color for the icon specifically, independent of the red/gold/
+  # yellow phase-fade on the countdown digits next to it. Default
+  # LIGHT_PURPLE to visually distinguish from SCDI's RED and SCDE's AQUA,
+  # particularly once multiple icons show together in a combined
+  # actionbar (see SCDCC, an optional shared component).
+  icon-color: "LIGHT_PURPLE"
+  show-disabled-text: true
+  # full control over the actionbar sentence's wording/word order, beyond
+  # just the icon/color/suffix-toggle above. Placeholders: {icon}
+  # (pre-colored icon glyph), {phase} (a raw color code matching the
+  # current red/gold/yellow countdown fade - applies to whatever follows
+  # it, same as any other color code), {seconds} (the plain number),
+  # {disabled-text} (" - items on cooldown", or empty when
+  # show-disabled-text above is off). Defaults reproduce today's exact
+  # wording.
+  actionbar-format: "{icon} {phase}In Combat{disabled-text} ({seconds}s)"
+  # same placeholders, for the compact fragment shown in SCDCC's combined
+  # actionbar instead of the full sentence above.
+  actionbar-family-format: "{icon} {phase}{seconds}s"
+  title-on-tag: true
+  # fade-in/stay/fade-out for the fresh-tag title popup, in ms.
+  title-fade-in-ms: 0
+  title-stay-ms: 1000
+  title-fade-out-ms: 250
+  # off by default: the fresh-tag actionbar flash prefixes "(Tagged!) ".
+  # On replaces it with tag-flash-symbol - much more compact in a combined
+  # actionbar where two or three products' own "(Tagged!) " prefixes would
+  # otherwise all show at once.
+  tag-flash-use-symbol: false
+  tag-flash-symbol: "⚔"
+  # off by default: an alternate/additional countdown display via the
+  # BELOW_NAME scoreboard slot (a small number under the player's
+  # nametag), same as the original datapack's own show_timer_above_head
+  # setting - independent of show-timer-text-display below, both can be
+  # on at once. BELOW_NAME is a single GLOBAL slot shared by the whole
+  # server (and by every SCDI-family product, if more than one has this
+  # on at once) - only turn this on in ONE product at a time unless
+  # you're fine with them fighting over the slot.
+  show-timer-above-head: false
+  # floating countdown that follows above a tagged player's head - a real
+  # in-world text_display entity, not the actionbar/title. On by default.
+  show-timer-text-display: true
+  # off: the floating timer display's icon keeps its own fixed color
+  # above, only the seconds phase-fade/flash - matches how the actionbar
+  # already renders it. On restores the icon also following that color.
+  timer-icon-follows-phase: false
+  # ticks the floating timer display smoothly glides over on each
+  # reposition instead of snapping instantly. 0 disables smoothing.
+  timer-teleport-duration-ticks: 3
